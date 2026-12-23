@@ -141,9 +141,32 @@ _c(){
 }
 
 _cf(){
-    if realpath "$1" ; then
-        realpath "$1" | _c "${@:2}" > /dev/null
+    local path
+    path=$(realpath "$1") || return 1
+    [[ -n $path ]] || return 1
+    echo "$path"
+    # local clipboard on macOS: put the file itself *and* its path on the
+    # pasteboard (like Finder does). Terminals paste the path, apps that
+    # accept files (browsers, Claude, Slack, Mail) paste it as an attachment.
+    if [[ $# -lt 2 ]] && [[ -e $path ]] && has_command osascript ; then
+        _cf_mac "$path" && return
     fi
+    printf '%s\n' "$path" | _c "${@:2}" > /dev/null
+}
+
+_cf_mac(){
+    osascript -l JavaScript - "$1" >/dev/null <<'EOF'
+ObjC.import('AppKit');
+function run(argv) {
+    const path = argv[0];
+    const item = $.NSPasteboardItem.alloc.init;
+    item.setStringForType($.NSURL.fileURLWithPath(path).absoluteString, 'public.file-url');
+    item.setStringForType(path, 'public.utf8-plain-text');
+    const pb = $.NSPasteboard.generalPasteboard;
+    pb.clearContents;
+    if (!pb.writeObjects($([item]))) throw new Error('pasteboard write failed');
+}
+EOF
 }
 
 _cm() {
