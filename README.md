@@ -156,6 +156,10 @@ $ cf . path
 /Users/reitph/Development/c/docker
 ```
 
+On macOS `cf` puts the file itself on the clipboard as well, the way Finder does:
+pasting into a terminal gives the path, pasting into a browser, Claude, Slack or
+Mail attaches the file.
+
 to get the remote data into your local clipboard
 ```bash
 $ c test | c
